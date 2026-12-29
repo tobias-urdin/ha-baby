@@ -1,0 +1,38 @@
+{
+  "entity": {
+    "button": {
+      "log_dirty_diaper": { "default": "mdi:emoticon-poop" },
+      "log_feed": { "default": "mdi:baby-bottle" },
+      "log_wet_and_dirty_diaper": { "default": "mdi:human-baby-changing-table" },
+      "log_wet_diaper": { "default": "mdi:water" },
+      "undo_last_entry": { "default": "mdi:undo" }
+    },
+    "number": {
+      "feed_amount": { "default": "mdi:cup-water" }
+    },
+    "select": {
+      "feed_type": { "default": "mdi:baby-bottle-outline" }
+    },
+    "sensor": {
+      "amount_today": { "default": "mdi:cup-water" },
+      "breastmilk_today": { "default": "mdi:baby-bottle-outline" },
+      "diaper_changes_today": { "default": "mdi:counter" },
+      "dirty_diapers_today": { "default": "mdi:emoticon-poop" },
+      "feeds_today": { "default": "mdi:counter" },
+      "formula_today": { "default": "mdi:baby-bottle-outline" },
+      "last_diaper_change": { "default": "mdi:human-baby-changing-table" },
+      "last_diaper_type": { "default": "mdi:human-baby-changing-table" },
+      "last_feed": { "default": "mdi:baby-bottle" },
+      "last_feed_amount": { "default": "mdi:cup-water" },
+      "last_feed_type": { "default": "mdi:baby-bottle-outline" },
+      "time_since_last_diaper_change": { "default": "mdi:timer-outline" },
+      "time_since_last_feed": { "default": "mdi:timer-outline" },
+      "wet_diapers_today": { "default": "mdi:water" }
+    }
+  },
+  "services": {
+    "log_diaper_change": { "service": "mdi:human-baby-changing-table" },
+    "log_feed": { "service": "mdi:baby-bottle" },
+    "undo_last_entry": { "service": "mdi:undo" }
+  }
+}

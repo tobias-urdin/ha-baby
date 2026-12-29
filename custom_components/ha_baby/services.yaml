@@ -1,0 +1,53 @@
+log_feed:
+  fields:
+    amount:
+      example: 90
+      selector:
+        number:
+          min: 1
+          max: 500
+          unit_of_measurement: mL
+          mode: box
+    feed_type:
+      example: breastmilk
+      selector:
+        select:
+          translation_key: feed_type
+          options:
+            - breastmilk
+            - formula
+    time:
+      example: "2026-01-31 03:15:00"
+      selector:
+        datetime:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: ha_baby
+
+log_diaper_change:
+  fields:
+    diaper_type:
+      example: wet
+      selector:
+        select:
+          translation_key: diaper_type
+          options:
+            - wet
+            - dirty
+            - both
+    time:
+      example: "2026-01-31 03:15:00"
+      selector:
+        datetime:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: ha_baby
+
+undo_last_entry:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: ha_baby

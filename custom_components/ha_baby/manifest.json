@@ -1,0 +1,11 @@
+{
+  "domain": "ha_baby",
+  "name": "HA Baby",
+  "codeowners": ["@tobias-urdin"],
+  "config_flow": true,
+  "documentation": "https://github.com/tobias-urdin/ha-baby",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/tobias-urdin/ha-baby/issues",
+  "version": "0.2.0"
+}

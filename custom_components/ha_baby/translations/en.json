@@ -1,0 +1,150 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "A baby with that name is already set up."
+    },
+    "error": {
+      "name_required": "Enter a name."
+    },
+    "step": {
+      "user": {
+        "title": "Add a baby",
+        "description": "The name is used for the device and its entities.",
+        "data": {
+          "name": "Name"
+        }
+      }
+    }
+  },
+  "entity": {
+    "button": {
+      "log_dirty_diaper": { "name": "Log dirty diaper" },
+      "log_wet_and_dirty_diaper": { "name": "Log wet and dirty diaper" },
+      "log_wet_diaper": { "name": "Log wet diaper" },
+      "log_feed": { "name": "Log feed" },
+      "undo_last_entry": { "name": "Undo last entry" }
+    },
+    "number": {
+      "feed_amount": { "name": "Feed amount" }
+    },
+    "select": {
+      "feed_type": {
+        "name": "Feed type",
+        "state": {
+          "breastmilk": "Breast milk",
+          "formula": "Formula"
+        }
+      }
+    },
+    "sensor": {
+      "amount_today": { "name": "Amount today" },
+      "breastmilk_today": { "name": "Breast milk today" },
+      "dirty_diapers_today": { "name": "Dirty diapers today" },
+      "formula_today": { "name": "Formula today" },
+      "wet_diapers_today": { "name": "Wet diapers today" },
+      "diaper_changes_today": { "name": "Diaper changes today" },
+      "feeds_today": { "name": "Feeds today" },
+      "last_diaper_change": { "name": "Last diaper change" },
+      "last_diaper_type": {
+        "name": "Last diaper type",
+        "state": {
+          "wet": "Wet",
+          "dirty": "Dirty",
+          "both": "Wet and dirty"
+        }
+      },
+      "last_feed": { "name": "Last feed" },
+      "last_feed_amount": { "name": "Last feed amount" },
+      "last_feed_type": {
+        "name": "Last feed type",
+        "state": {
+          "breastmilk": "Breast milk",
+          "formula": "Formula"
+        }
+      },
+      "time_since_last_diaper_change": { "name": "Time since last diaper change" },
+      "time_since_last_feed": { "name": "Time since last feed" }
+    }
+  },
+  "exceptions": {
+    "baby_not_found": {
+      "message": "That baby is not set up or not loaded."
+    },
+    "baby_required": {
+      "message": "More than one baby is set up, so choose which one this is for."
+    },
+    "nothing_to_undo": {
+      "message": "There is nothing to undo."
+    },
+    "time_in_future": {
+      "message": "The time cannot be in the future."
+    }
+  },
+  "selector": {
+    "diaper_type": {
+      "options": {
+        "wet": "Wet",
+        "dirty": "Dirty",
+        "both": "Wet and dirty"
+      }
+    },
+    "feed_type": {
+      "options": {
+        "breastmilk": "Breast milk",
+        "formula": "Formula"
+      }
+    }
+  },
+  "services": {
+    "log_diaper_change": {
+      "name": "Log diaper change",
+      "description": "Logs a diaper change.",
+      "fields": {
+        "diaper_type": {
+          "name": "Type",
+          "description": "Whether the diaper was wet, dirty or both."
+        },
+        "config_entry_id": {
+          "name": "Baby",
+          "description": "Only needed when more than one baby is set up."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it happened. Defaults to now."
+        }
+      }
+    },
+    "log_feed": {
+      "name": "Log feed",
+      "description": "Logs a feed.",
+      "fields": {
+        "amount": {
+          "name": "Amount",
+          "description": "Amount in milliliters. Defaults to the Feed amount entity."
+        },
+        "config_entry_id": {
+          "name": "Baby",
+          "description": "Only needed when more than one baby is set up."
+        },
+        "feed_type": {
+          "name": "Type",
+          "description": "What was fed. Defaults to the Feed type entity."
+        },
+        "time": {
+          "name": "Time",
+          "description": "When it happened. Defaults to now."
+        }
+      }
+    },
+    "undo_last_entry": {
+      "name": "Undo last entry",
+      "description": "Removes the most recently logged feed or diaper change.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Baby",
+          "description": "Only needed when more than one baby is set up."
+        }
+      }
+    }
+  }
+}

@@ -160,6 +160,11 @@ async def test_invalid_input(hass, entry):
             await log(hass, "log_feed", **data)
     with pytest.raises(vol.Invalid):
         await log(hass, "log_diaper_change", diaper_type="clean")
+    for duration in (0, 481):
+        with pytest.raises(vol.Invalid):
+            await log(hass, "log_nap", duration=duration)
+    with pytest.raises(ServiceValidationError):
+        await log(hass, "log_nap", time="2026-01-15 13:00:00")
     assert state(hass, "sensor.alice_feeds_today") == "0"
 
 
@@ -246,3 +251,49 @@ async def test_loads_log_from_first_version(hass, hass_storage):
     await hass.async_block_till_done()
     assert state(hass, "sensor.alice_last_diaper_change") == "2026-01-15T11:00:00+00:00"
     assert state(hass, "sensor.alice_last_diaper_type") == "unknown"
+    assert float(state(hass, "number.alice_nap_duration")) == 45
+
+
+async def test_nap(hass, entry, freezer):
+    assert state(hass, "sensor.alice_last_nap_start") == "unknown"
+    assert state(hass, "sensor.alice_time_since_last_nap") == "unknown"
+    assert float(state(hass, "sensor.alice_nap_time_today")) == 0
+
+    await hass.services.async_call(
+        "number",
+        "set_value",
+        {"entity_id": "number.alice_nap_duration", "value": 90},
+        blocking=True,
+    )
+    await press(hass, "log_nap")
+    assert state(hass, "sensor.alice_last_nap_start") == "2026-01-15T09:30:00+00:00"
+    assert state(hass, "sensor.alice_last_nap_end") == "2026-01-15T11:00:00+00:00"
+    assert float(state(hass, "sensor.alice_last_nap_duration")) == pytest.approx(
+        1.5, abs=0.001
+    )
+    assert float(state(hass, "sensor.alice_time_since_last_nap")) == 0
+
+    # An earlier nap counts towards today but does not become the last one.
+    await log(hass, "log_nap", duration=30, time="2026-01-15 08:00:00")
+    await advance(hass, freezer, hours=2)
+    assert state(hass, "sensor.alice_last_nap_start") == "2026-01-15T09:30:00+00:00"
+    assert float(state(hass, "sensor.alice_time_since_last_nap")) == 2
+    assert state(hass, "sensor.alice_naps_today") == "2"
+    assert float(state(hass, "sensor.alice_nap_time_today")) == 2
+
+    await press(hass, "undo_last_entry")
+    assert state(hass, "sensor.alice_naps_today") == "1"
+
+    # The nap and the selected duration survive a reload.
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert state(hass, "sensor.alice_last_nap_start") == "2026-01-15T09:30:00+00:00"
+    assert float(state(hass, "number.alice_nap_duration")) == 90
+
+
+async def test_nap_across_midnight_counts_on_the_day_it_ended(hass, entry, freezer):
+    freezer.move_to("2026-01-15 23:20:00+00:00")  # 00:20 local time
+    await log(hass, "log_nap", duration=60)
+    assert state(hass, "sensor.alice_last_nap_start") == "2026-01-15T22:20:00+00:00"
+    assert state(hass, "sensor.alice_naps_today") == "1"
+    assert float(state(hass, "sensor.alice_nap_time_today")) == 1

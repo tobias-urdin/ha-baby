@@ -20,7 +20,7 @@ from homeassistant.util import dt as dt_util
 from . import BabyConfigEntry
 from .const import DiaperType, FeedType
 from .entity import BabyEntity
-from .tracker import BabyTracker, DiaperChange, Feed
+from .tracker import BabyTracker, DiaperChange, Feed, Nap
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -30,18 +30,22 @@ class BabySensorDescription(SensorEntityDescription):
     value_fn: Callable[[BabyTracker], datetime | float | str | None]
 
 
-def _hours_since(entry: Feed | DiaperChange | None) -> float | None:
-    """Return hours since an entry, in steps of whole minutes.
+def _hours(minutes: int) -> float:
+    """Convert whole minutes to hours.
 
     The unit is hours because the frontend then shows "2h 15m", while minutes
     would be shown as "135m". The frontend cuts off partial minutes, so nudge
     the value up slightly to keep 17 minutes from being shown as 16.
     """
-    if entry is None:
-        return None
-    minutes = max(0, (dt_util.utcnow() - entry.time) // timedelta(minutes=1))
     nudge = 1 if minutes % 60 else 0
     return (minutes * 10000 // 60 + nudge) / 10000
+
+
+def _hours_since(entry: Feed | DiaperChange | Nap | None) -> float | None:
+    """Return hours since an entry, in steps of whole minutes."""
+    if entry is None:
+        return None
+    return _hours(max(0, (dt_util.utcnow() - entry.time) // timedelta(minutes=1)))
 
 
 SENSORS = (
@@ -93,6 +97,30 @@ SENSORS = (
         value_fn=lambda t: _hours_since(t.last_diaper_change),
     ),
     BabySensorDescription(
+        key="last_nap_start",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda t: t.last_nap.start if t.last_nap else None,
+    ),
+    BabySensorDescription(
+        key="last_nap_end",
+        device_class=SensorDeviceClass.TIMESTAMP,
+        value_fn=lambda t: t.last_nap.time if t.last_nap else None,
+    ),
+    BabySensorDescription(
+        key="last_nap_duration",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        suggested_display_precision=4,
+        value_fn=lambda t: _hours(t.last_nap.minutes) if t.last_nap else None,
+    ),
+    BabySensorDescription(
+        key="time_since_last_nap",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        suggested_display_precision=4,
+        value_fn=lambda t: _hours_since(t.last_nap),
+    ),
+    BabySensorDescription(
         key="amount_today",
         device_class=SensorDeviceClass.VOLUME,
         native_unit_of_measurement=UnitOfVolume.MILLILITERS,
@@ -135,6 +163,19 @@ SENSORS = (
         key="dirty_diapers_today",
         state_class=SensorStateClass.TOTAL,
         value_fn=lambda t: t.diapers_today(DiaperType.DIRTY),
+    ),
+    BabySensorDescription(
+        key="naps_today",
+        state_class=SensorStateClass.TOTAL,
+        value_fn=lambda t: len(t.naps_today),
+    ),
+    BabySensorDescription(
+        key="nap_time_today",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.HOURS,
+        state_class=SensorStateClass.TOTAL,
+        suggested_display_precision=4,
+        value_fn=lambda t: _hours(t.nap_minutes_today),
     ),
 )
 

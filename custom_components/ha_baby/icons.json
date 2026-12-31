@@ -3,12 +3,14 @@
     "button": {
       "log_dirty_diaper": { "default": "mdi:emoticon-poop" },
       "log_feed": { "default": "mdi:baby-bottle" },
+      "log_nap": { "default": "mdi:sleep" },
       "log_wet_and_dirty_diaper": { "default": "mdi:human-baby-changing-table" },
       "log_wet_diaper": { "default": "mdi:water" },
       "undo_last_entry": { "default": "mdi:undo" }
     },
     "number": {
-      "feed_amount": { "default": "mdi:cup-water" }
+      "feed_amount": { "default": "mdi:cup-water" },
+      "nap_duration": { "default": "mdi:timer-sand" }
     },
     "select": {
       "feed_type": { "default": "mdi:baby-bottle-outline" }
@@ -25,14 +27,21 @@
       "last_feed": { "default": "mdi:baby-bottle" },
       "last_feed_amount": { "default": "mdi:cup-water" },
       "last_feed_type": { "default": "mdi:baby-bottle-outline" },
+      "last_nap_duration": { "default": "mdi:timer-sand" },
+      "last_nap_end": { "default": "mdi:sleep-off" },
+      "last_nap_start": { "default": "mdi:sleep" },
+      "nap_time_today": { "default": "mdi:timer-sand" },
+      "naps_today": { "default": "mdi:counter" },
       "time_since_last_diaper_change": { "default": "mdi:timer-outline" },
       "time_since_last_feed": { "default": "mdi:timer-outline" },
+      "time_since_last_nap": { "default": "mdi:timer-outline" },
       "wet_diapers_today": { "default": "mdi:water" }
     }
   },
   "services": {
     "log_diaper_change": { "service": "mdi:human-baby-changing-table" },
     "log_feed": { "service": "mdi:baby-bottle" },
+    "log_nap": { "service": "mdi:sleep" },
     "undo_last_entry": { "service": "mdi:undo" }
   }
 }

@@ -45,6 +45,25 @@ log_diaper_change:
         config_entry:
           integration: ha_baby
 
+log_nap:
+  fields:
+    duration:
+      example: 45
+      selector:
+        number:
+          min: 1
+          max: 480
+          unit_of_measurement: min
+          mode: box
+    time:
+      example: "2026-01-31 14:30:00"
+      selector:
+        datetime:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: ha_baby
+
 undo_last_entry:
   fields:
     config_entry_id:

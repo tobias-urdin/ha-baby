@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
@@ -12,7 +12,14 @@ from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from .const import DEFAULT_AMOUNT, DEFAULT_FEED_TYPE, DOMAIN, DiaperType, FeedType
+from .const import (
+    DEFAULT_AMOUNT,
+    DEFAULT_FEED_TYPE,
+    DEFAULT_NAP_DURATION,
+    DOMAIN,
+    DiaperType,
+    FeedType,
+)
 
 STORAGE_VERSION = 1
 SELECTION_SAVE_DELAY = 5
@@ -36,7 +43,20 @@ class DiaperChange:
     diaper_type: DiaperType | None = None
 
 
-type Entry = Feed | DiaperChange
+@dataclass(frozen=True, slots=True)
+class Nap:
+    """A single nap."""
+
+    start: datetime
+    minutes: int
+
+    @property
+    def time(self) -> datetime:
+        """Return when the nap ended, which is what decides its day and order."""
+        return self.start + timedelta(minutes=self.minutes)
+
+
+type Entry = Feed | DiaperChange | Nap
 
 
 def _entry_to_dict(entry: Entry) -> dict[str, Any]:
@@ -47,6 +67,12 @@ def _entry_to_dict(entry: Entry) -> dict[str, Any]:
             "amount": entry.amount,
             "feed_type": entry.feed_type.value,
         }
+    if isinstance(entry, Nap):
+        return {
+            "kind": "nap",
+            "start": entry.start.isoformat(),
+            "minutes": entry.minutes,
+        }
     return {
         "kind": "diaper",
         "time": entry.time.isoformat(),
@@ -55,6 +81,8 @@ def _entry_to_dict(entry: Entry) -> dict[str, Any]:
 
 
 def _entry_from_dict(data: dict[str, Any]) -> Entry:
+    if data["kind"] == "nap":
+        return Nap(datetime.fromisoformat(data["start"]), data["minutes"])
     time = datetime.fromisoformat(data["time"])
     if data["kind"] == "feed":
         return Feed(time, data["amount"], FeedType(data["feed_type"]))
@@ -83,9 +111,10 @@ class BabyTracker:
         # order they happened in because entries may be backdated. When two have
         # the same time, the one logged last counts as the latest.
         self._entries: list[Entry] = []
-        # What the next press of the "Log feed" button will record.
+        # What the next press of "Log feed" or "Log nap" will record.
         self.selected_amount: float = DEFAULT_AMOUNT
         self.selected_feed_type: FeedType = DEFAULT_FEED_TYPE
+        self.selected_nap_minutes: int = DEFAULT_NAP_DURATION
 
     async def async_load(self) -> None:
         """Load the log from disk."""
@@ -94,6 +123,10 @@ class BabyTracker:
         self._entries = [_entry_from_dict(item) for item in data["entries"]]
         self.selected_amount = data["selected_amount"]
         self.selected_feed_type = FeedType(data["selected_feed_type"])
+        # Missing in data saved before version 0.3.0.
+        self.selected_nap_minutes = data.get(
+            "selected_nap_minutes", DEFAULT_NAP_DURATION
+        )
 
     async def async_save(self) -> None:
         """Write the log to disk now."""
@@ -105,6 +138,7 @@ class BabyTracker:
             "entries": [_entry_to_dict(entry) for entry in self._entries],
             "selected_amount": self.selected_amount,
             "selected_feed_type": self.selected_feed_type.value,
+            "selected_nap_minutes": self.selected_nap_minutes,
         }
 
     # -- Notifying entities --------------------------------------------------
@@ -146,6 +180,13 @@ class BabyTracker:
         self._store.async_delay_save(self._data_to_save, SELECTION_SAVE_DELAY)
         self._async_notify()
 
+    @callback
+    def async_select_nap_minutes(self, minutes: int) -> None:
+        """Set the duration of the next nap."""
+        self.selected_nap_minutes = minutes
+        self._store.async_delay_save(self._data_to_save, SELECTION_SAVE_DELAY)
+        self._async_notify()
+
     async def async_log_feed(
         self,
         amount: float | None = None,
@@ -168,6 +209,15 @@ class BabyTracker:
     ) -> None:
         """Log a diaper change."""
         await self._async_log(DiaperChange(time or dt_util.utcnow(), diaper_type))
+
+    async def async_log_nap(
+        self, minutes: int | None = None, end: datetime | None = None
+    ) -> None:
+        """Log a nap that ended now or at the given time."""
+        if minutes is None:
+            minutes = self.selected_nap_minutes
+        start = (end or dt_util.utcnow()) - timedelta(minutes=minutes)
+        await self._async_log(Nap(start, minutes))
 
     async def _async_log(self, entry: Entry) -> None:
         self._entries.append(entry)
@@ -203,6 +253,12 @@ class BabyTracker:
         return max(changes, key=lambda e: e.time, default=None)
 
     @property
+    def last_nap(self) -> Nap | None:
+        """Return the nap that ended most recently."""
+        naps = (e for e in reversed(self._entries) if isinstance(e, Nap))
+        return max(naps, key=lambda e: e.time, default=None)
+
+    @property
     def feeds_today(self) -> list[Feed]:
         """Return the feeds since local midnight."""
         midnight = dt_util.start_of_local_day()
@@ -217,6 +273,17 @@ class BabyTracker:
             for e in self._entries
             if isinstance(e, DiaperChange) and e.time >= midnight
         ]
+
+    @property
+    def naps_today(self) -> list[Nap]:
+        """Return the naps that ended since local midnight."""
+        midnight = dt_util.start_of_local_day()
+        return [e for e in self._entries if isinstance(e, Nap) and e.time >= midnight]
+
+    @property
+    def nap_minutes_today(self) -> int:
+        """Return the total length of the naps that ended since local midnight."""
+        return sum(nap.minutes for nap in self.naps_today)
 
     def amount_today(self, feed_type: FeedType | None = None) -> float:
         """Return the amount fed since local midnight, optionally of one type."""

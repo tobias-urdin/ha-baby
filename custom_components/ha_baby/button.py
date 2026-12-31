@@ -1,4 +1,4 @@
-"""Button platform: log feeds and diaper changes."""
+"""Button platform: log feeds, diaper changes and naps."""
 
 from __future__ import annotations
 
@@ -38,6 +38,9 @@ BUTTONS = (
     BabyButtonDescription(
         key="log_wet_and_dirty_diaper",
         press_fn=lambda tracker: tracker.async_log_diaper_change(DiaperType.BOTH),
+    ),
+    BabyButtonDescription(
+        key="log_nap", press_fn=lambda tracker: tracker.async_log_nap()
     ),
     BabyButtonDescription(
         key="undo_last_entry",

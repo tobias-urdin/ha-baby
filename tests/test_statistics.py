@@ -2,6 +2,7 @@
 
 from datetime import datetime, timedelta
 
+import pytest
 from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.setup import async_setup_component
@@ -17,6 +18,7 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 
 from custom_components.ha_baby.const import DOMAIN
 
+NAP_TIME = "sensor.alice_nap_time_today"
 FORMULA = "sensor.alice_formula_today"
 WET = "sensor.alice_wet_diapers_today"
 
@@ -45,6 +47,7 @@ async def test_change_per_day(recorder_mock, hass, freezer):
             amount = 100 if step < 288 else 150
             await log("log_feed", amount=amount, feed_type="formula")
             await log("log_diaper_change", diaper_type="wet")
+            await log("log_nap", duration=50 if step < 288 else 40)
         if start.hour == 12 and start.minute == 0:
             # A mistake that is undone must not be counted.
             await log("log_diaper_change", diaper_type="both")
@@ -59,10 +62,13 @@ async def test_change_per_day(recorder_mock, hass, freezer):
         hass,
         midnight,
         None,
-        {FORMULA, WET},
+        {FORMULA, NAP_TIME, WET},
         "day",
         None,
         {"change"},
     )
     assert [row["change"] for row in stats[FORMULA]] == [300, 450]
     assert [row["change"] for row in stats[WET]] == [3, 3]
+    assert [row["change"] for row in stats[NAP_TIME]] == pytest.approx(
+        [2.5, 2], abs=0.001
+    )

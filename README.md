@@ -1,11 +1,13 @@
 # HA Baby
 
-A Home Assistant integration that tracks baby feeds and diaper changes.
+A Home Assistant integration that tracks baby feeds, diaper changes and naps.
 
 - Pick the amount (mL) and type (breast milk or formula), then press **Log feed**.
 - Log a wet, dirty or wet and dirty diaper with one press.
+- When the baby wakes up, pick how long the nap was and press **Log nap**. The start is worked out
+  for you.
 - See when each last happened and how long ago, plus totals for the day.
-- Graph feeds and diapers per day, for as far back as you have logged.
+- Graph feeds, diapers and naps per day, for as far back as you have logged.
 - Made a mistake? **Undo last entry** removes the latest one. Press again to go further back.
 
 Everything is stored locally in Home Assistant and survives restarts.
@@ -58,6 +60,8 @@ Entity IDs start with the name you entered, for example `sensor.alice_last_feed`
 | `button.*_log_wet_diaper` | Log a wet diaper |
 | `button.*_log_dirty_diaper` | Log a dirty diaper |
 | `button.*_log_wet_and_dirty_diaper` | Log a diaper that was both |
+| `number.*_nap_duration` | Length of the nap to log, 5–480 minutes in steps of 5 |
+| `button.*_log_nap` | Log a nap of the selected length that ended just now |
 | `button.*_undo_last_entry` | Remove the most recently logged entry |
 | `sensor.*_last_feed` | Time of the last feed |
 | `sensor.*_time_since_last_feed` | Hours since the last feed |
@@ -66,6 +70,10 @@ Entity IDs start with the name you entered, for example `sensor.alice_last_feed`
 | `sensor.*_last_diaper_change` | Time of the last diaper change |
 | `sensor.*_last_diaper_type` | Type of the last diaper: `wet`, `dirty` or `both` |
 | `sensor.*_time_since_last_diaper_change` | Hours since the last diaper change |
+| `sensor.*_last_nap_start` | Time the last nap started |
+| `sensor.*_last_nap_end` | Time the last nap ended |
+| `sensor.*_last_nap_duration` | Length of the last nap, in hours |
+| `sensor.*_time_since_last_nap` | Hours since the last nap ended |
 | `sensor.*_amount_today` | Total amount fed today |
 | `sensor.*_breast_milk_today` | Breast milk fed today |
 | `sensor.*_formula_today` | Formula fed today |
@@ -73,8 +81,11 @@ Entity IDs start with the name you entered, for example `sensor.alice_last_feed`
 | `sensor.*_diaper_changes_today` | Number of diaper changes today |
 | `sensor.*_wet_diapers_today` | Wet diapers today, including those that were both |
 | `sensor.*_dirty_diapers_today` | Dirty diapers today, including those that were both |
+| `sensor.*_naps_today` | Number of naps today |
+| `sensor.*_nap_time_today` | Total length of today's naps, in hours |
 
-"Today" starts at midnight in Home Assistant's time zone.
+"Today" starts at midnight in Home Assistant's time zone. A nap that crosses midnight counts in full
+on the day it ended.
 
 ## Dashboard
 
@@ -92,6 +103,12 @@ cards:
   - type: tile
     entity: sensor.alice_time_since_last_diaper_change
     name: Since last diaper
+  - type: tile
+    entity: sensor.alice_time_since_last_nap
+    name: Since last nap
+  - type: tile
+    entity: sensor.alice_nap_time_today
+    name: Nap time today
   - type: tile
     entity: number.alice_feed_amount
     name: Amount
@@ -151,6 +168,25 @@ cards:
     grid_options:
       columns: 4
       rows: 2
+  - type: tile
+    entity: number.alice_nap_duration
+    name: Nap duration
+    features:
+      - type: numeric-input
+        style: buttons
+    grid_options:
+      columns: full
+  - type: button
+    entity: button.alice_log_nap
+    name: Log nap
+    tap_action:
+      action: perform-action
+      perform_action: button.press
+      target:
+        entity_id: button.alice_log_nap
+    grid_options:
+      columns: full
+      rows: 2
   - type: entities
     entities:
       - entity: sensor.alice_last_feed
@@ -165,12 +201,19 @@ cards:
         format: time
       - entity: sensor.alice_last_diaper_type
         name: Last diaper type
+      - entity: sensor.alice_last_nap_start
+        name: Last nap start
+        format: time
+      - entity: sensor.alice_last_nap_duration
+        name: Last nap duration
       - entity: sensor.alice_amount_today
         name: Amount today
       - entity: sensor.alice_feeds_today
         name: Feeds today
       - entity: sensor.alice_diaper_changes_today
         name: Diaper changes today
+      - entity: sensor.alice_naps_today
+        name: Naps today
       - entity: button.alice_undo_last_entry
         name: Undo last entry
 ```
@@ -216,6 +259,26 @@ cards:
     entities:
       - entity: sensor.alice_feeds_today
         name: Feeds
+  - type: statistics-graph
+    title: Nap time per day
+    chart_type: bar
+    period: day
+    days_to_show: 14
+    stat_types:
+      - change
+    entities:
+      - entity: sensor.alice_nap_time_today
+        name: Nap time
+  - type: statistics-graph
+    title: Naps per day
+    chart_type: bar
+    period: day
+    days_to_show: 14
+    stat_types:
+      - change
+    entities:
+      - entity: sensor.alice_naps_today
+        name: Naps
   - type: history-graph
     title: Time between feeds
     hours_to_show: 48
@@ -239,10 +302,11 @@ Use these in automations, scripts, NFC tags or physical buttons.
 | --- | --- |
 | `ha_baby.log_feed` | `amount`, `feed_type`, `time`, `config_entry_id` |
 | `ha_baby.log_diaper_change` | `diaper_type`, `time`, `config_entry_id` |
+| `ha_baby.log_nap` | `duration` (minutes), `time`, `config_entry_id` |
 | `ha_baby.undo_last_entry` | `config_entry_id` |
 
-`amount` and `feed_type` default to what is selected in the entities, and `time` defaults to now.
-Set `time` to log something you forgot. `config_entry_id` chooses the baby and is only needed when
+`amount`, `feed_type` and `duration` default to what is selected in the entities, and `time` defaults
+to now. Set `time` to log something you forgot. For a nap, `time` is when it ended. `config_entry_id` chooses the baby and is only needed when
 more than one is set up.
 
 ```yaml

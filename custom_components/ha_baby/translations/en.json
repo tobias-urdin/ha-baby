@@ -22,10 +22,12 @@
       "log_wet_and_dirty_diaper": { "name": "Log wet and dirty diaper" },
       "log_wet_diaper": { "name": "Log wet diaper" },
       "log_feed": { "name": "Log feed" },
+      "log_nap": { "name": "Log nap" },
       "undo_last_entry": { "name": "Undo last entry" }
     },
     "number": {
-      "feed_amount": { "name": "Feed amount" }
+      "feed_amount": { "name": "Feed amount" },
+      "nap_duration": { "name": "Nap duration" }
     },
     "select": {
       "feed_type": {
@@ -62,8 +64,14 @@
           "formula": "Formula"
         }
       },
+      "last_nap_duration": { "name": "Last nap duration" },
+      "last_nap_end": { "name": "Last nap end" },
+      "last_nap_start": { "name": "Last nap start" },
+      "nap_time_today": { "name": "Nap time today" },
+      "naps_today": { "name": "Naps today" },
       "time_since_last_diaper_change": { "name": "Time since last diaper change" },
-      "time_since_last_feed": { "name": "Time since last feed" }
+      "time_since_last_feed": { "name": "Time since last feed" },
+      "time_since_last_nap": { "name": "Time since last nap" }
     }
   },
   "exceptions": {
@@ -136,9 +144,27 @@
         }
       }
     },
+    "log_nap": {
+      "name": "Log nap",
+      "description": "Logs a nap. The start is worked out from the end and the duration.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Baby",
+          "description": "Only needed when more than one baby is set up."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Length in minutes. Defaults to the Nap duration entity."
+        },
+        "time": {
+          "name": "End time",
+          "description": "When the nap ended. Defaults to now."
+        }
+      }
+    },
     "undo_last_entry": {
       "name": "Undo last entry",
-      "description": "Removes the most recently logged feed or diaper change.",
+      "description": "Removes the most recently logged feed, diaper change or nap.",
       "fields": {
         "config_entry_id": {
           "name": "Baby",

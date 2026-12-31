@@ -90,6 +90,7 @@ on the day it ended.
 ## Dashboard
 
 Add a section to a dashboard, edit it in YAML and paste this. Replace `alice` with your baby's name.
+The log buttons show how long ago they were last pressed, so you can see that a press worked.
 
 ```yaml
 type: grid
@@ -124,9 +125,10 @@ cards:
       - type: select-options
     grid_options:
       columns: full
-  - type: button
+  - type: tile
     entity: button.alice_log_feed
     name: Log feed
+    vertical: true
     tap_action:
       action: perform-action
       perform_action: button.press
@@ -135,9 +137,10 @@ cards:
     grid_options:
       columns: full
       rows: 2
-  - type: button
+  - type: tile
     entity: button.alice_log_wet_diaper
     name: Wet
+    vertical: true
     tap_action:
       action: perform-action
       perform_action: button.press
@@ -146,9 +149,10 @@ cards:
     grid_options:
       columns: 4
       rows: 2
-  - type: button
+  - type: tile
     entity: button.alice_log_dirty_diaper
     name: Dirty
+    vertical: true
     tap_action:
       action: perform-action
       perform_action: button.press
@@ -157,9 +161,10 @@ cards:
     grid_options:
       columns: 4
       rows: 2
-  - type: button
+  - type: tile
     entity: button.alice_log_wet_and_dirty_diaper
     name: Both
+    vertical: true
     tap_action:
       action: perform-action
       perform_action: button.press
@@ -176,9 +181,10 @@ cards:
         style: buttons
     grid_options:
       columns: full
-  - type: button
+  - type: tile
     entity: button.alice_log_nap
     name: Log nap
+    vertical: true
     tap_action:
       action: perform-action
       perform_action: button.press
